@@ -1,0 +1,46 @@
+[package]
+name = "mlviewer"
+version = "0.1.0"
+description = "Cross-platform deep learning data viewer for Parquet, HDF5, NPZ, Arrow, Zarr, and CSV"
+authors = ["MLViewer Contributors"]
+edition = "2021"
+
+[lib]
+name = "mlviewer_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+thiserror = "2"
+parking_lot = "0.12"
+uuid = { version = "1", features = ["v4"] }
+half = "2"
+byteorder = "1"
+
+# Tabular formats: Parquet, Arrow IPC, CSV
+arrow = { version = "54", features = ["csv", "ipc", "prettyprint"] }
+parquet = { version = "54", features = ["arrow"] }
+
+# Hierarchical & Tensor formats: HDF5, Zarr, NPZ/NPY
+hdf5-metno = { version = "0.10", features = ["static", "zlib"] }
+ndarray = "0.16"
+zarrs = "0.20"
+npyz = "0.8"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+# Encoded image decoding (PNG/JPEG/WebP/BMP/TIFF in Parquet/Arrow)
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "bmp", "tiff"] }
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

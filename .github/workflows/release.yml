@@ -1,0 +1,168 @@
+name: Build & Package MLViewer
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.label }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: macos-arm64
+            os: macos-14
+            target: aarch64-apple-darwin
+            bundles: app
+            arch: arm64
+            kind: macos
+          - label: windows-x64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            bundles: nsis
+            arch: x64
+            kind: windows
+          - label: windows-arm64
+            os: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            bundles: nsis
+            arch: arm64
+            kind: windows
+          - label: linux-x64
+            os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            bundles: deb,appimage
+            arch: x64
+            kind: linux
+          - label: linux-arm64
+            os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            bundles: deb,appimage
+            arch: arm64
+            kind: linux
+
+    runs-on: ${{ matrix.os }}
+
+    env:
+      # Ensures static libhdf5 CMake build succeeds on CMake 3.x & 4.x
+      CMAKE_POLICY_VERSION_MINIMUM: "3.5"
+      # Prevents linuxdeploy strip/FUSE errors when building AppImage on Ubuntu 24.04 & ARM64
+      NO_STRIP: "true"
+      APPIMAGE_EXTRACT_AND_RUN: "1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Install Linux build dependencies
+        if: matrix.kind == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            cmake \
+            pkg-config \
+            libssl-dev \
+            file \
+            squashfs-tools
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile || pnpm install
+
+      - name: Build Tauri bundle (${{ matrix.bundles }})
+        run: pnpm tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+
+      - name: Stage Windows artifacts (.exe portable + NSIS setup .exe)
+        if: matrix.kind == 'windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist-artifacts | Out-Null
+          $releaseDir = "src-tauri/target/${{ matrix.target }}/release"
+
+          # 1. Single-file portable .exe (statically linked libhdf5; uses built-in Windows WebView2)
+          Copy-Item "$releaseDir/mlviewer.exe" "dist-artifacts/MLViewer-windows-${{ matrix.arch }}-portable.exe"
+
+          # 2. NSIS installer .exe
+          Get-ChildItem "$releaseDir/bundle/nsis/*.exe" | ForEach-Object {
+            Copy-Item $_.FullName "dist-artifacts/$($_.Name)"
+          }
+
+          Get-ChildItem dist-artifacts
+
+      - name: Stage Linux artifacts (.deb + .AppImage)
+        if: matrix.kind == 'linux'
+        shell: bash
+        run: |
+          mkdir -p dist-artifacts
+          RELEASE_DIR="src-tauri/target/${{ matrix.target }}/release"
+          cp "$RELEASE_DIR"/bundle/deb/*.deb dist-artifacts/
+          cp "$RELEASE_DIR"/bundle/appimage/*.AppImage dist-artifacts/
+          ls -lh dist-artifacts/
+
+      - name: Stage macOS artifact (.app archived as .zip)
+        if: matrix.kind == 'macos'
+        shell: bash
+        run: |
+          mkdir -p dist-artifacts
+          APP_PATH="src-tauri/target/${{ matrix.target }}/release/bundle/macos/MLViewer.app"
+          # Preserve macOS .app bundle permissions & symlinks
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "dist-artifacts/MLViewer-macos-${{ matrix.arch }}.app.zip"
+          ls -lh dist-artifacts/
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: mlviewer-${{ matrix.label }}
+          path: dist-artifacts/*
+          if-no-files-found: error
+
+  release:
+    name: Create GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: List release assets
+        run: ls -lh release-assets/
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: false
+          generate_release_notes: true
+          files: release-assets/*

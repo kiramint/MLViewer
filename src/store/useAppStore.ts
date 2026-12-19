@@ -1,0 +1,107 @@
+import { create } from "zustand";
+import { closeDataset, openDataset } from "../lib/api";
+import type { Lang } from "../lib/i18n";
+import type { DataNode, OpenDatasetResponse } from "../lib/types";
+
+export type ViewTab = "table" | "image" | "charts" | "meta";
+
+export interface DatasetTab {
+  dataset: OpenDatasetResponse;
+  selectedNodePath: string;
+}
+
+interface AppState {
+  tabs: DatasetTab[];
+  activeHandle: string | null;
+  activeView: ViewTab;
+  lang: Lang;
+  loadingFile: boolean;
+  error: string | null;
+
+  setLang: (lang: Lang) => void;
+  setActiveView: (view: ViewTab) => void;
+  setActiveHandle: (handle: string) => void;
+  selectNode: (nodePath: string) => void;
+  openPath: (path: string) => Promise<void>;
+  closeTab: (handle: string) => Promise<void>;
+  clearError: () => void;
+}
+
+function findFirstLeafPath(node: DataNode): string {
+  if (node.kind.type === "table" || node.kind.type === "tensor") {
+    return node.path;
+  }
+  for (const child of node.kind.children) {
+    const found = findFirstLeafPath(child);
+    if (found) return found;
+  }
+  return node.path;
+}
+
+export function findNodeByPath(node: DataNode, path: string): DataNode | null {
+  if (node.path === path) return node;
+  if (node.kind.type === "group") {
+    for (const child of node.kind.children) {
+      const found = findNodeByPath(child, path);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+export const useAppStore = create<AppState>((set, get) => ({
+  tabs: [],
+  activeHandle: null,
+  activeView: "table",
+  lang: "zh",
+  loadingFile: false,
+  error: null,
+
+  setLang: (lang) => set({ lang }),
+  setActiveView: (activeView) => set({ activeView }),
+  setActiveHandle: (activeHandle) => set({ activeHandle }),
+  clearError: () => set({ error: null }),
+
+  selectNode: (nodePath) =>
+    set((state) => ({
+      tabs: state.tabs.map((tab) =>
+        tab.dataset.handle === state.activeHandle
+          ? { ...tab, selectedNodePath: nodePath }
+          : tab
+      ),
+    })),
+
+  openPath: async (path: string) => {
+    set({ loadingFile: true, error: null });
+    try {
+      const dataset = await openDataset(path);
+      const selectedNodePath = findFirstLeafPath(dataset.root);
+      set((state) => ({
+        tabs: [...state.tabs, { dataset, selectedNodePath }],
+        activeHandle: dataset.handle,
+        loadingFile: false,
+      }));
+    } catch (e) {
+      set({
+        loadingFile: false,
+        error: typeof e === "string" ? e : (e as Error).message,
+      });
+    }
+  },
+
+  closeTab: async (handle: string) => {
+    try {
+      await closeDataset(handle);
+    } catch {
+      // ignore close errors
+    }
+    set((state) => {
+      const remaining = state.tabs.filter((t) => t.dataset.handle !== handle);
+      const nextActive =
+        state.activeHandle === handle
+          ? remaining[remaining.length - 1]?.dataset.handle ?? null
+          : state.activeHandle;
+      return { tabs: remaining, activeHandle: nextActive };
+    });
+  },
+}));
