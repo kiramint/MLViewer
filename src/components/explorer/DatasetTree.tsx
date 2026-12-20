@@ -9,19 +9,26 @@ import {
   Hash,
   FileImage,
   Type,
+  Search,
+  X,
 } from "lucide-react";
 import { formatBytes } from "../../lib/api";
-import { t } from "../../lib/i18n";
+import { t, type Lang } from "../../lib/i18n";
 import type { DataNode, OpenDatasetResponse } from "../../lib/types";
 import { findNodeByPath, useAppStore } from "../../store/useAppStore";
 
 interface Props {
   dataset: OpenDatasetResponse;
   selectedNodePath: string;
+  selectedColumns: Record<string, string[]>;
 }
 
-export function DatasetTree({ dataset, selectedNodePath }: Props) {
-  const { lang, selectNode } = useAppStore();
+export function DatasetTree({
+  dataset,
+  selectedNodePath,
+  selectedColumns,
+}: Props) {
+  const { lang, selectNode, toggleColumn, setSelectedColumns } = useAppStore();
   const selectedNode = findNodeByPath(dataset.root, selectedNodePath);
 
   return (
@@ -41,8 +48,12 @@ export function DatasetTree({ dataset, selectedNodePath }: Props) {
         <TreeNodeItem
           node={dataset.root}
           depth={0}
+          lang={lang}
           selectedPath={selectedNodePath}
+          selectedColumns={selectedColumns}
           onSelect={selectNode}
+          onToggleColumn={toggleColumn}
+          onSetSelectedColumns={setSelectedColumns}
         />
       </div>
 
@@ -55,7 +66,10 @@ export function DatasetTree({ dataset, selectedNodePath }: Props) {
           <div className="space-y-1 text-xs font-mono">
             <div className="flex justify-between gap-2">
               <span className="text-slate-500">Path</span>
-              <span className="text-slate-200 truncate" title={selectedNode.path}>
+              <span
+                className="text-slate-200 truncate"
+                title={selectedNode.path}
+              >
                 {selectedNode.path}
               </span>
             </div>
@@ -94,7 +108,9 @@ export function DatasetTree({ dataset, selectedNodePath }: Props) {
                 <div className="flex justify-between gap-2">
                   <span className="text-slate-500">{t(lang, "cols")}</span>
                   <span className="text-emerald-300">
-                    {selectedNode.kind.columns.length}
+                    {(selectedColumns[selectedNode.path]?.length ??
+                      selectedNode.kind.columns.length)}{" "}
+                    / {selectedNode.kind.columns.length}
                   </span>
                 </div>
               </>
@@ -119,15 +135,24 @@ export function DatasetTree({ dataset, selectedNodePath }: Props) {
 function TreeNodeItem({
   node,
   depth,
+  lang,
   selectedPath,
+  selectedColumns,
   onSelect,
+  onToggleColumn,
+  onSetSelectedColumns,
 }: {
   node: DataNode;
   depth: number;
+  lang: Lang;
   selectedPath: string;
+  selectedColumns: Record<string, string[]>;
   onSelect: (path: string) => void;
+  onToggleColumn: (nodePath: string, colName: string) => void;
+  onSetSelectedColumns: (nodePath: string, colNames: string[]) => void;
 }) {
   const [expanded, setExpanded] = useState(true);
+  const [fieldQuery, setFieldQuery] = useState("");
   const isSelected = node.path === selectedPath;
 
   const paddingLeft = 8 + depth * 14;
@@ -168,8 +193,12 @@ function TreeNodeItem({
               key={child.id}
               node={child}
               depth={depth + 1}
+              lang={lang}
               selectedPath={selectedPath}
+              selectedColumns={selectedColumns}
               onSelect={onSelect}
+              onToggleColumn={onToggleColumn}
+              onSetSelectedColumns={onSetSelectedColumns}
             />
           ))}
       </div>
@@ -196,7 +225,58 @@ function TreeNodeItem({
     );
   }
 
-  // Table node (with expandable column preview)
+  // Table node with interactive field filter + checkboxes
+  const allCols = node.kind.columns;
+  const checkedSet = new Set(
+    selectedColumns[node.path] ?? allCols.map((c) => c.name)
+  );
+  const trimmedQuery = fieldQuery.trim().toLowerCase();
+  const visibleCols = trimmedQuery
+    ? allCols.filter(
+        (c) =>
+          c.name.toLowerCase().includes(trimmedQuery) ||
+          c.dtype.toLowerCase().includes(trimmedQuery)
+      )
+    : allCols;
+
+  const handleSelectAll = () => {
+    if (trimmedQuery) {
+      const merged = new Set(checkedSet);
+      for (const c of visibleCols) merged.add(c.name);
+      onSetSelectedColumns(
+        node.path,
+        allCols.filter((c) => merged.has(c.name)).map((c) => c.name)
+      );
+    } else {
+      onSetSelectedColumns(
+        node.path,
+        allCols.map((c) => c.name)
+      );
+    }
+  };
+
+  const handleInvert = () => {
+    const targetNames = new Set(visibleCols.map((c) => c.name));
+    const next = allCols
+      .filter((c) =>
+        targetNames.has(c.name) ? !checkedSet.has(c.name) : checkedSet.has(c.name)
+      )
+      .map((c) => c.name);
+    onSetSelectedColumns(node.path, next);
+  };
+
+  const handleClear = () => {
+    if (trimmedQuery) {
+      const targetNames = new Set(visibleCols.map((c) => c.name));
+      const next = allCols
+        .filter((c) => checkedSet.has(c.name) && !targetNames.has(c.name))
+        .map((c) => c.name);
+      onSetSelectedColumns(node.path, next);
+    } else {
+      onSetSelectedColumns(node.path, []);
+    }
+  };
+
   return (
     <div>
       <div
@@ -222,28 +302,92 @@ function TreeNodeItem({
           {node.kind.num_rows.toLocaleString()}r
         </span>
       </div>
+
       {expanded && (
-        <div className="mt-0.5 space-y-0.5">
-          {node.kind.columns.map((col) => (
-            <div
-              key={col.name}
-              style={{ paddingLeft: paddingLeft + 24 }}
-              className="flex items-center gap-1.5 py-0.5 pr-2 text-[11px] text-slate-400"
-              title={`${col.name}: ${col.dtype}`}
-            >
-              {col.is_binary ? (
-                <FileImage className="w-3 h-3 text-amber-400 shrink-0" />
-              ) : col.is_numeric ? (
-                <Hash className="w-3 h-3 text-sky-400 shrink-0" />
-              ) : (
-                <Type className="w-3 h-3 text-slate-500 shrink-0" />
+        <div className="mt-1.5 space-y-1.5" style={{ paddingLeft: paddingLeft + 10 }}>
+          {/* Field Search & Quick Selection Controls */}
+          <div className="pr-1 space-y-1">
+            <div className="relative flex items-center">
+              <Search className="w-3 h-3 text-slate-500 absolute left-2 pointer-events-none" />
+              <input
+                type="text"
+                value={fieldQuery}
+                onChange={(e) => setFieldQuery(e.target.value)}
+                placeholder={t(lang, "filterFields")}
+                className="w-full bg-[#0d1117] border border-[#30363d] focus:border-sky-500/60 rounded pl-6 pr-6 py-1 text-[11px] text-slate-200 placeholder:text-slate-600 focus:outline-none"
+              />
+              {fieldQuery && (
+                <button
+                  onClick={() => setFieldQuery("")}
+                  className="absolute right-1.5 text-slate-500 hover:text-slate-300 cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
               )}
-              <span className="truncate">{col.name}</span>
-              <span className="ml-auto text-[10px] font-mono text-slate-500 truncate max-w-[85px]">
-                {col.dtype}
+            </div>
+
+            <div className="flex items-center justify-between text-[10px]">
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={handleSelectAll}
+                  className="px-1.5 py-0.5 rounded bg-[#21262d] hover:bg-[#30363d] text-slate-300 cursor-pointer"
+                >
+                  {t(lang, "selectAll")}
+                </button>
+                <button
+                  onClick={handleInvert}
+                  className="px-1.5 py-0.5 rounded bg-[#21262d] hover:bg-[#30363d] text-slate-300 cursor-pointer"
+                >
+                  {t(lang, "invertSelection")}
+                </button>
+                <button
+                  onClick={handleClear}
+                  className="px-1.5 py-0.5 rounded bg-[#21262d] hover:bg-[#30363d] text-slate-400 hover:text-slate-200 cursor-pointer"
+                >
+                  {t(lang, "clearAll")}
+                </button>
+              </div>
+              <span className="font-mono text-sky-400">
+                {checkedSet.size}/{allCols.length}
               </span>
             </div>
-          ))}
+          </div>
+
+          {/* Checkable Field Rows */}
+          <div className="space-y-0.5 pr-1">
+            {visibleCols.map((col) => {
+              const checked = checkedSet.has(col.name);
+              return (
+                <label
+                  key={col.name}
+                  className={`flex items-center gap-1.5 px-1.5 py-1 rounded text-[11px] cursor-pointer transition-colors ${
+                    checked
+                      ? "text-slate-200 hover:bg-[#21262d]"
+                      : "text-slate-500 hover:bg-[#21262d]/60"
+                  }`}
+                  title={`${col.name}: ${col.dtype}`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => onToggleColumn(node.path, col.name)}
+                    className="accent-sky-500 w-3 h-3 shrink-0 cursor-pointer"
+                  />
+                  {col.is_binary ? (
+                    <FileImage className="w-3 h-3 text-amber-400 shrink-0" />
+                  ) : col.is_numeric ? (
+                    <Hash className="w-3 h-3 text-sky-400 shrink-0" />
+                  ) : (
+                    <Type className="w-3 h-3 text-slate-500 shrink-0" />
+                  )}
+                  <span className="truncate">{col.name}</span>
+                  <span className="ml-auto text-[10px] font-mono text-slate-500 truncate max-w-[75px]">
+                    {col.dtype}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
         </div>
       )}
     </div>

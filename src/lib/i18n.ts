@@ -55,6 +55,11 @@ const dict = {
     loading: "加载中...",
     resetZoom: "重置缩放",
     close: "关闭",
+    filterFields: "筛选字段...",
+    selectAll: "全选",
+    invertSelection: "反选",
+    clearAll: "清空",
+    noFieldsSelected: "未选中任何字段，请在左侧「数据结构」中勾选要显示的字段",
   },
   en: {
     openFile: "Open File",
@@ -110,6 +115,11 @@ const dict = {
     loading: "Loading...",
     resetZoom: "Reset Zoom",
     close: "Close",
+    filterFields: "Filter fields...",
+    selectAll: "All",
+    invertSelection: "Invert",
+    clearAll: "Clear",
+    noFieldsSelected: "No fields selected. Check fields in the Dataset Explorer on the left.",
   },
 } as const;
 

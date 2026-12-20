@@ -26,9 +26,10 @@ import { useAppStore } from "../../store/useAppStore";
 interface Props {
   handle: string;
   node: DataNode;
+  selectedColumns?: string[];
 }
 
-export function ImagePreviewView({ handle, node }: Props) {
+export function ImagePreviewView({ handle, node, selectedColumns }: Props) {
   const { lang } = useAppStore();
 
   const [meta, setMeta] = useState<ImageMetaResponse | null>(null);
@@ -227,7 +228,12 @@ export function ImagePreviewView({ handle, node }: Props) {
   ]);
 
   const totalPages = Math.max(1, Math.ceil(totalImages / pageSize));
-  const tableColumns = node.kind.type === "table" ? node.kind.columns : [];
+  const tableColumns =
+    node.kind.type === "table"
+      ? selectedColumns
+        ? node.kind.columns.filter((c) => selectedColumns.includes(c.name))
+        : node.kind.columns
+      : [];
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden bg-[#0d1117]">

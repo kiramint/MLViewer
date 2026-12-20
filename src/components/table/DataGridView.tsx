@@ -13,13 +13,20 @@ import { useAppStore } from "../../store/useAppStore";
 interface Props {
   handle: string;
   node: DataNode;
+  selectedColumns?: string[];
 }
 
-export function DataGridView({ handle, node }: Props) {
+export function DataGridView({ handle, node, selectedColumns }: Props) {
   const { lang } = useAppStore();
 
   if (node.kind.type === "table") {
-    return <TabularGrid handle={handle} nodePath={node.path} />;
+    return (
+      <TabularGrid
+        handle={handle}
+        nodePath={node.path}
+        selectedColumns={selectedColumns}
+      />
+    );
   }
   if (node.kind.type === "tensor") {
     return (
@@ -40,9 +47,11 @@ export function DataGridView({ handle, node }: Props) {
 function TabularGrid({
   handle,
   nodePath,
+  selectedColumns,
 }: {
   handle: string;
   nodePath: string;
+  selectedColumns?: string[];
 }) {
   const { lang } = useAppStore();
   const [page, setPage] = useState(0);
@@ -82,6 +91,14 @@ function TabularGrid({
   const rows = data?.rows ?? [];
   const totalPages = data ? Math.max(1, Math.ceil(data.total_rows / pageSize)) : 1;
 
+  const visibleColIndices = data
+    ? data.columns
+        .map((col, idx) => ({ col, idx }))
+        .filter(({ col }) =>
+          selectedColumns ? selectedColumns.includes(col.name) : true
+        )
+    : [];
+
   const rowVirtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => parentRef.current,
@@ -98,7 +115,7 @@ function TabularGrid({
             <>
               <span>
                 {data.total_rows.toLocaleString()} {t(lang, "rows")} ×{" "}
-                {data.columns.length} {t(lang, "cols")}
+                {visibleColIndices.length}/{data.columns.length} {t(lang, "cols")}
               </span>
               <span className="text-slate-600">|</span>
               <span className="font-mono text-slate-300">
@@ -154,74 +171,83 @@ function TabularGrid({
 
       {/* Virtualized Table */}
       <div ref={parentRef} className="flex-1 overflow-auto bg-[#0d1117]">
-        {data && (
-          <div className="min-w-max">
-            {/* Sticky Header */}
-            <div className="sticky top-0 z-10 flex bg-[#161b22] border-b border-[#30363d] text-xs font-medium text-slate-300">
-              <div className="w-16 shrink-0 px-2 py-2 border-r border-[#30363d] text-right font-mono text-slate-500">
-                #
-              </div>
-              {data.columns.map((col) => (
-                <div
-                  key={col.name}
-                  className="w-44 shrink-0 px-2.5 py-1.5 border-r border-[#30363d] flex flex-col"
-                >
-                  <span className="truncate text-slate-200" title={col.name}>
-                    {col.name}
-                  </span>
-                  <span className="text-[10px] font-mono text-slate-500 truncate">
-                    {col.dtype}
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            {/* Virtual rows */}
-            <div
-              style={{
-                height: `${rowVirtualizer.getTotalSize()}px`,
-                position: "relative",
-              }}
-            >
-              {rowVirtualizer.getVirtualItems().map((vRow) => {
-                const row = rows[vRow.index];
-                const absIndex = data.offset + vRow.index;
-                return (
-                  <div
-                    key={vRow.key}
-                    style={{
-                      position: "absolute",
-                      top: 0,
-                      left: 0,
-                      width: "100%",
-                      height: `${vRow.size}px`,
-                      transform: `translateY(${vRow.start}px)`,
-                    }}
-                    className={`flex items-center border-b border-[#21262d] text-xs font-mono ${
-                      vRow.index % 2 === 0 ? "bg-[#0d1117]" : "bg-[#11161d]"
-                    } hover:bg-sky-500/10`}
-                  >
-                    <div className="w-16 shrink-0 px-2 text-right text-slate-500 border-r border-[#21262d]">
-                      {absIndex}
-                    </div>
-                    {row.map((cell, ci) => (
-                      <div
-                        key={ci}
-                        className="w-44 shrink-0 px-2.5 truncate border-r border-[#21262d] text-slate-200"
-                        title={formatCell(cell)}
-                      >
-                        {cell === null ? (
-                          <span className="text-slate-600 italic">null</span>
-                        ) : (
-                          formatCell(cell)
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                );
-              })}
-            </div>
+        {data && visibleColIndices.length === 0 ? (
+          <div className="h-full flex items-center justify-center text-slate-500 text-sm">
+            {t(lang, "noFieldsSelected")}
           </div>
+        ) : (
+          data && (
+            <div className="min-w-max">
+              {/* Sticky Header */}
+              <div className="sticky top-0 z-10 flex bg-[#161b22] border-b border-[#30363d] text-xs font-medium text-slate-300">
+                <div className="w-16 shrink-0 px-2 py-2 border-r border-[#30363d] text-right font-mono text-slate-500">
+                  #
+                </div>
+                {visibleColIndices.map(({ col }) => (
+                  <div
+                    key={col.name}
+                    className="w-44 shrink-0 px-2.5 py-1.5 border-r border-[#30363d] flex flex-col"
+                  >
+                    <span className="truncate text-slate-200" title={col.name}>
+                      {col.name}
+                    </span>
+                    <span className="text-[10px] font-mono text-slate-500 truncate">
+                      {col.dtype}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              {/* Virtual rows */}
+              <div
+                style={{
+                  height: `${rowVirtualizer.getTotalSize()}px`,
+                  position: "relative",
+                }}
+              >
+                {rowVirtualizer.getVirtualItems().map((vRow) => {
+                  const row = rows[vRow.index];
+                  const absIndex = data.offset + vRow.index;
+                  return (
+                    <div
+                      key={vRow.key}
+                      style={{
+                        position: "absolute",
+                        top: 0,
+                        left: 0,
+                        width: "100%",
+                        height: `${vRow.size}px`,
+                        transform: `translateY(${vRow.start}px)`,
+                      }}
+                      className={`flex items-center border-b border-[#21262d] text-xs font-mono ${
+                        vRow.index % 2 === 0 ? "bg-[#0d1117]" : "bg-[#11161d]"
+                      } hover:bg-sky-500/10`}
+                    >
+                      <div className="w-16 shrink-0 px-2 text-right text-slate-500 border-r border-[#21262d]">
+                        {absIndex}
+                      </div>
+                      {visibleColIndices.map(({ idx: ci }) => {
+                        const cell = row[ci];
+                        return (
+                          <div
+                            key={ci}
+                            className="w-44 shrink-0 px-2.5 truncate border-r border-[#21262d] text-slate-200"
+                            title={formatCell(cell)}
+                          >
+                            {cell === null ? (
+                              <span className="text-slate-600 italic">null</span>
+                            ) : (
+                              formatCell(cell)
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )
         )}
       </div>
     </div>

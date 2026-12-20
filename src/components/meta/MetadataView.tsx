@@ -4,9 +4,16 @@ import { formatBytes } from "../../lib/api";
 interface Props {
   dataset: OpenDatasetResponse;
   node: DataNode;
+  selectedColumns?: string[];
 }
 
-export function MetadataView({ dataset, node }: Props) {
+export function MetadataView({ dataset, node, selectedColumns }: Props) {
+  const visibleColumns =
+    node.kind.type === "table"
+      ? selectedColumns
+        ? node.kind.columns.filter((c) => selectedColumns.includes(c.name))
+        : node.kind.columns
+      : [];
   return (
     <div className="flex-1 overflow-y-auto p-6 space-y-6 bg-[#0d1117]">
       {/* File Summary */}
@@ -47,7 +54,7 @@ export function MetadataView({ dataset, node }: Props) {
         <section className="bg-[#161b22] border border-[#30363d] rounded-lg overflow-hidden">
           <div className="px-4 py-3 border-b border-[#30363d] flex items-center justify-between">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Table Schema ({node.kind.columns.length} columns,{" "}
+              Table Schema ({visibleColumns.length} / {node.kind.columns.length} columns,{" "}
               {node.kind.num_rows.toLocaleString()} rows)
             </h3>
           </div>
@@ -62,7 +69,7 @@ export function MetadataView({ dataset, node }: Props) {
               </tr>
             </thead>
             <tbody>
-              {node.kind.columns.map((c, idx) => (
+              {visibleColumns.map((c, idx) => (
                 <tr key={c.name} className="border-b border-[#21262d] hover:bg-[#21262d]/40">
                   <td className="px-4 py-2 text-slate-500">{idx}</td>
                   <td className="px-4 py-2 text-slate-100">{c.name}</td>

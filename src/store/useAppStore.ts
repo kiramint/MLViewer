@@ -8,6 +8,8 @@ export type ViewTab = "table" | "image" | "charts" | "meta";
 export interface DatasetTab {
   dataset: OpenDatasetResponse;
   selectedNodePath: string;
+  /** Table nodePath -> list of checked column names */
+  selectedColumns: Record<string, string[]>;
 }
 
 interface AppState {
@@ -22,9 +24,25 @@ interface AppState {
   setActiveView: (view: ViewTab) => void;
   setActiveHandle: (handle: string) => void;
   selectNode: (nodePath: string) => void;
+  toggleColumn: (nodePath: string, colName: string) => void;
+  setSelectedColumns: (nodePath: string, colNames: string[]) => void;
   openPath: (path: string) => Promise<void>;
   closeTab: (handle: string) => Promise<void>;
   clearError: () => void;
+}
+
+function initSelectedColumns(
+  node: DataNode,
+  acc: Record<string, string[]> = {}
+): Record<string, string[]> {
+  if (node.kind.type === "table") {
+    acc[node.path] = node.kind.columns.map((c) => c.name);
+  } else if (node.kind.type === "group") {
+    for (const child of node.kind.children) {
+      initSelectedColumns(child, acc);
+    }
+  }
+  return acc;
 }
 
 function findFirstLeafPath(node: DataNode): string {
@@ -71,13 +89,41 @@ export const useAppStore = create<AppState>((set, get) => ({
       ),
     })),
 
+  toggleColumn: (nodePath, colName) =>
+    set((state) => ({
+      tabs: state.tabs.map((tab) => {
+        if (tab.dataset.handle !== state.activeHandle) return tab;
+        const current = tab.selectedColumns[nodePath] ?? [];
+        const exists = current.includes(colName);
+        const next = exists
+          ? current.filter((c) => c !== colName)
+          : [...current, colName];
+        return {
+          ...tab,
+          selectedColumns: { ...tab.selectedColumns, [nodePath]: next },
+        };
+      }),
+    })),
+
+  setSelectedColumns: (nodePath, colNames) =>
+    set((state) => ({
+      tabs: state.tabs.map((tab) => {
+        if (tab.dataset.handle !== state.activeHandle) return tab;
+        return {
+          ...tab,
+          selectedColumns: { ...tab.selectedColumns, [nodePath]: colNames },
+        };
+      }),
+    })),
+
   openPath: async (path: string) => {
     set({ loadingFile: true, error: null });
     try {
       const dataset = await openDataset(path);
       const selectedNodePath = findFirstLeafPath(dataset.root);
+      const selectedColumns = initSelectedColumns(dataset.root);
       set((state) => ({
-        tabs: [...state.tabs, { dataset, selectedNodePath }],
+        tabs: [...state.tabs, { dataset, selectedNodePath, selectedColumns }],
         activeHandle: dataset.handle,
         loadingFile: false,
       }));

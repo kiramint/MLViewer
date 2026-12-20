@@ -61,6 +61,11 @@ export default function App() {
   const selectedNode = activeTab
     ? findNodeByPath(activeTab.dataset.root, activeTab.selectedNodePath)
     : null;
+  const activeSelectedColumns =
+    activeTab && selectedNode && selectedNode.kind.type === "table"
+      ? activeTab.selectedColumns[selectedNode.path] ??
+        selectedNode.kind.columns.map((c) => c.name)
+      : undefined;
 
   const viewTabs: { id: ViewTab; label: string; icon: React.ReactNode }[] = [
     { id: "table", label: t(lang, "tabTable"), icon: <Table2 className="w-3.5 h-3.5" /> },
@@ -177,6 +182,7 @@ export default function App() {
           <DatasetTree
             dataset={activeTab.dataset}
             selectedNodePath={activeTab.selectedNodePath}
+            selectedColumns={activeTab.selectedColumns}
           />
 
           <main className="flex-1 flex flex-col overflow-hidden min-w-0">
@@ -211,24 +217,28 @@ export default function App() {
                   <DataGridView
                     handle={activeTab.dataset.handle}
                     node={selectedNode}
+                    selectedColumns={activeSelectedColumns}
                   />
                 )}
                 {activeView === "image" && (
                   <ImagePreviewView
                     handle={activeTab.dataset.handle}
                     node={selectedNode}
+                    selectedColumns={activeSelectedColumns}
                   />
                 )}
                 {activeView === "charts" && (
                   <ChartsView
                     handle={activeTab.dataset.handle}
                     node={selectedNode}
+                    selectedColumns={activeSelectedColumns}
                   />
                 )}
                 {activeView === "meta" && (
                   <MetadataView
                     dataset={activeTab.dataset}
                     node={selectedNode}
+                    selectedColumns={activeSelectedColumns}
                   />
                 )}
               </>

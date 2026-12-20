@@ -20,18 +20,21 @@ import { useAppStore } from "../../store/useAppStore";
 interface Props {
   handle: string;
   node: DataNode;
+  selectedColumns?: string[];
 }
 
 type ChartType = "line" | "histogram" | "topk";
 
-export function ChartsView({ handle, node }: Props) {
+export function ChartsView({ handle, node, selectedColumns }: Props) {
   const { lang } = useAppStore();
   const [chartType, setChartType] = useState<ChartType>("line");
 
-  const columns = useMemo(
-    () => (node.kind.type === "table" ? node.kind.columns : []),
-    [node]
-  );
+  const columns = useMemo(() => {
+    if (node.kind.type !== "table") return [];
+    if (!selectedColumns) return node.kind.columns;
+    const allowed = new Set(selectedColumns);
+    return node.kind.columns.filter((c) => allowed.has(c.name));
+  }, [node, selectedColumns]);
   const numericCols = useMemo(
     () => columns.filter((c) => c.is_numeric).map((c) => c.name),
     [columns]
