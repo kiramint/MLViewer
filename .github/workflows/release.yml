@@ -17,7 +17,7 @@ jobs:
       matrix:
         include:
           - label: macos-arm64
-            os: macos-14
+            os: macos-latest
             target: aarch64-apple-darwin
             bundles: app
             arch: arm64
