@@ -38,7 +38,7 @@ export function DataGridView({ handle, node, selectedColumns }: Props) {
     );
   }
   return (
-    <div className="flex-1 flex items-center justify-center text-slate-500 text-sm">
+    <div className="flex-1 flex items-center justify-center text-[var(--text-muted)] text-sm">
       {t(lang, "noData")}
     </div>
   );
@@ -89,7 +89,9 @@ function TabularGrid({
   }, [handle, nodePath, page, pageSize]);
 
   const rows = data?.rows ?? [];
-  const totalPages = data ? Math.max(1, Math.ceil(data.total_rows / pageSize)) : 1;
+  const totalPages = data
+    ? Math.max(1, Math.ceil(data.total_rows / pageSize))
+    : 1;
 
   const visibleColIndices = data
     ? data.columns
@@ -109,22 +111,25 @@ function TabularGrid({
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
       {/* Toolbar */}
-      <div className="h-10 px-3 bg-[#161b22] border-b border-[#30363d] flex items-center justify-between text-xs shrink-0">
-        <div className="flex items-center gap-3 text-slate-400">
+      <div className="h-10 px-3 bg-[var(--bg-surface)] border-b border-[var(--border-main)] flex items-center justify-between text-xs shrink-0">
+        <div className="flex items-center gap-3 text-[var(--text-muted)]">
           {data && (
             <>
               <span>
                 {data.total_rows.toLocaleString()} {t(lang, "rows")} ×{" "}
-                {visibleColIndices.length}/{data.columns.length} {t(lang, "cols")}
+                {visibleColIndices.length}/{data.columns.length}{" "}
+                {t(lang, "cols")}
               </span>
-              <span className="text-slate-600">|</span>
-              <span className="font-mono text-slate-300">
+              <span className="opacity-40">|</span>
+              <span className="font-mono text-[var(--text-secondary)]">
                 #{data.offset.toLocaleString()} –{" "}
                 {(data.offset + rows.length).toLocaleString()}
               </span>
             </>
           )}
-          {loading && <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-400" />}
+          {loading && (
+            <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-500" />
+          )}
         </div>
 
         <div className="flex items-center gap-2">
@@ -134,7 +139,7 @@ function TabularGrid({
               setPageSize(Number(e.target.value));
               setPage(0);
             }}
-            className="bg-[#0d1117] border border-[#30363d] rounded px-2 py-1 text-xs text-slate-200"
+            className="bg-[var(--bg-app)] border border-[var(--border-main)] rounded px-2 py-1 text-xs text-[var(--text-primary)]"
           >
             {[50, 100, 200, 500, 1000].map((s) => (
               <option key={s} value={s}>
@@ -146,17 +151,17 @@ function TabularGrid({
           <button
             disabled={page === 0}
             onClick={() => setPage((p) => Math.max(0, p - 1))}
-            className="p-1 rounded bg-[#21262d] hover:bg-[#30363d] disabled:opacity-40 cursor-pointer"
+            className="p-1 rounded bg-[var(--bg-surface-2)] hover:bg-[var(--bg-hover)] disabled:opacity-40 cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <span className="font-mono text-slate-300 min-w-[70px] text-center">
+          <span className="font-mono text-[var(--text-secondary)] min-w-[70px] text-center">
             {page + 1} / {totalPages}
           </span>
           <button
             disabled={page + 1 >= totalPages}
             onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-            className="p-1 rounded bg-[#21262d] hover:bg-[#30363d] disabled:opacity-40 cursor-pointer"
+            className="p-1 rounded bg-[var(--bg-surface-2)] hover:bg-[var(--bg-hover)] disabled:opacity-40 cursor-pointer"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -164,34 +169,37 @@ function TabularGrid({
       </div>
 
       {error && (
-        <div className="p-3 bg-rose-950/50 text-rose-300 text-xs border-b border-rose-800">
+        <div className="p-3 bg-rose-500/15 text-rose-700 dark:text-rose-300 text-xs border-b border-rose-500/40">
           {error}
         </div>
       )}
 
       {/* Virtualized Table */}
-      <div ref={parentRef} className="flex-1 overflow-auto bg-[#0d1117]">
+      <div ref={parentRef} className="flex-1 overflow-auto bg-[var(--bg-app)]">
         {data && visibleColIndices.length === 0 ? (
-          <div className="h-full flex items-center justify-center text-slate-500 text-sm">
+          <div className="h-full flex items-center justify-center text-[var(--text-muted)] text-sm">
             {t(lang, "noFieldsSelected")}
           </div>
         ) : (
           data && (
             <div className="min-w-max">
               {/* Sticky Header */}
-              <div className="sticky top-0 z-10 flex bg-[#161b22] border-b border-[#30363d] text-xs font-medium text-slate-300">
-                <div className="w-16 shrink-0 px-2 py-2 border-r border-[#30363d] text-right font-mono text-slate-500">
+              <div className="sticky top-0 z-10 flex bg-[var(--bg-surface)] border-b border-[var(--border-main)] text-xs font-medium text-[var(--text-secondary)]">
+                <div className="w-16 shrink-0 px-2 py-2 border-r border-[var(--border-main)] text-right font-mono text-[var(--text-muted)]">
                   #
                 </div>
                 {visibleColIndices.map(({ col }) => (
                   <div
                     key={col.name}
-                    className="w-44 shrink-0 px-2.5 py-1.5 border-r border-[#30363d] flex flex-col"
+                    className="w-44 shrink-0 px-2.5 py-1.5 border-r border-[var(--border-main)] flex flex-col"
                   >
-                    <span className="truncate text-slate-200" title={col.name}>
+                    <span
+                      className="truncate text-[var(--text-primary)]"
+                      title={col.name}
+                    >
                       {col.name}
                     </span>
-                    <span className="text-[10px] font-mono text-slate-500 truncate">
+                    <span className="text-[10px] font-mono text-[var(--text-muted)] truncate">
                       {col.dtype}
                     </span>
                   </div>
@@ -219,11 +227,13 @@ function TabularGrid({
                         height: `${vRow.size}px`,
                         transform: `translateY(${vRow.start}px)`,
                       }}
-                      className={`flex items-center border-b border-[#21262d] text-xs font-mono ${
-                        vRow.index % 2 === 0 ? "bg-[#0d1117]" : "bg-[#11161d]"
+                      className={`flex items-center border-b border-[var(--border-subtle)] text-xs font-mono ${
+                        vRow.index % 2 === 0
+                          ? "bg-[var(--bg-app)]"
+                          : "bg-[var(--bg-row-alt)]"
                       } hover:bg-sky-500/10`}
                     >
-                      <div className="w-16 shrink-0 px-2 text-right text-slate-500 border-r border-[#21262d]">
+                      <div className="w-16 shrink-0 px-2 text-right text-[var(--text-muted)] border-r border-[var(--border-subtle)]">
                         {absIndex}
                       </div>
                       {visibleColIndices.map(({ idx: ci }) => {
@@ -231,11 +241,13 @@ function TabularGrid({
                         return (
                           <div
                             key={ci}
-                            className="w-44 shrink-0 px-2.5 truncate border-r border-[#21262d] text-slate-200"
+                            className="w-44 shrink-0 px-2.5 truncate border-r border-[var(--border-subtle)] text-[var(--text-primary)]"
                             title={formatCell(cell)}
                           >
                             {cell === null ? (
-                              <span className="text-slate-600 italic">null</span>
+                              <span className="text-[var(--text-muted)] italic opacity-60">
+                                null
+                              </span>
                             ) : (
                               formatCell(cell)
                             )}
@@ -318,20 +330,24 @@ function TensorSliceGrid({
     };
   }, [handle, nodePath, rowAxis, colAxis, fixedIndices, rowPage, colPage]);
 
-  const totalRowPages = data ? Math.max(1, Math.ceil(data.row_count / rowLimit)) : 1;
-  const totalColPages = data ? Math.max(1, Math.ceil(data.col_count / colLimit)) : 1;
+  const totalRowPages = data
+    ? Math.max(1, Math.ceil(data.row_count / rowLimit))
+    : 1;
+  const totalColPages = data
+    ? Math.max(1, Math.ceil(data.col_count / colLimit))
+    : 1;
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
       {/* Tensor Slice Controls */}
-      <div className="px-3 py-2 bg-[#161b22] border-b border-[#30363d] flex flex-wrap items-center gap-3 text-xs shrink-0">
-        <span className="font-mono text-sky-300">
+      <div className="px-3 py-2 bg-[var(--bg-surface)] border-b border-[var(--border-main)] flex flex-wrap items-center gap-3 text-xs shrink-0">
+        <span className="font-mono text-sky-600 dark:text-sky-300">
           Shape: [{shape.join(", ")}]
         </span>
 
         {ndim >= 2 && (
           <>
-            <label className="flex items-center gap-1.5 text-slate-400">
+            <label className="flex items-center gap-1.5 text-[var(--text-muted)]">
               {t(lang, "rowAxis")}:
               <select
                 value={rowAxis}
@@ -343,7 +359,7 @@ function TensorSliceGrid({
                   }
                   setRowPage(0);
                 }}
-                className="bg-[#0d1117] border border-[#30363d] rounded px-1.5 py-0.5 text-slate-200 font-mono"
+                className="bg-[var(--bg-app)] border border-[var(--border-main)] rounded px-1.5 py-0.5 text-[var(--text-primary)] font-mono"
               >
                 {shape.map((dim, ax) => (
                   <option key={ax} value={ax}>
@@ -353,7 +369,7 @@ function TensorSliceGrid({
               </select>
             </label>
 
-            <label className="flex items-center gap-1.5 text-slate-400">
+            <label className="flex items-center gap-1.5 text-[var(--text-muted)]">
               {t(lang, "colAxis")}:
               <select
                 value={colAxis ?? 1}
@@ -365,7 +381,7 @@ function TensorSliceGrid({
                   }
                   setColPage(0);
                 }}
-                className="bg-[#0d1117] border border-[#30363d] rounded px-1.5 py-0.5 text-slate-200 font-mono"
+                className="bg-[var(--bg-app)] border border-[var(--border-main)] rounded px-1.5 py-0.5 text-[var(--text-primary)] font-mono"
               >
                 {shape.map((dim, ax) => (
                   <option key={ax} value={ax}>
@@ -384,9 +400,11 @@ function TensorSliceGrid({
           return (
             <label
               key={ax}
-              className="flex items-center gap-1.5 text-slate-400 bg-[#0d1117] px-2 py-0.5 rounded border border-[#30363d]"
+              className="flex items-center gap-1.5 text-[var(--text-muted)] bg-[var(--bg-app)] px-2 py-0.5 rounded border border-[var(--border-main)]"
             >
-              <span className="font-mono text-amber-300">axis {ax}:</span>
+              <span className="font-mono text-amber-600 dark:text-amber-300">
+                axis {ax}:
+              </span>
               <input
                 type="number"
                 min={0}
@@ -395,36 +413,45 @@ function TensorSliceGrid({
                 onChange={(e) =>
                   setFixedIndices((prev) => ({
                     ...prev,
-                    [ax]: Math.max(0, Math.min(dim - 1, Number(e.target.value) || 0)),
+                    [ax]: Math.max(
+                      0,
+                      Math.min(dim - 1, Number(e.target.value) || 0)
+                    ),
                   }))
                 }
-                className="w-16 bg-transparent text-slate-200 font-mono focus:outline-none"
+                className="w-16 bg-transparent text-[var(--text-primary)] font-mono focus:outline-none"
               />
-              <span className="text-slate-600 font-mono">/ {dim - 1}</span>
+              <span className="text-[var(--text-muted)] font-mono">
+                / {dim - 1}
+              </span>
             </label>
           );
         })}
 
         <div className="ml-auto flex items-center gap-3">
-          {loading && <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-400" />}
+          {loading && (
+            <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-500" />
+          )}
 
           {/* Row pagination */}
           <div className="flex items-center gap-1">
-            <span className="text-slate-500">R:</span>
+            <span className="text-[var(--text-muted)]">R:</span>
             <button
               disabled={rowPage === 0}
               onClick={() => setRowPage((p) => Math.max(0, p - 1))}
-              className="p-0.5 rounded bg-[#21262d] hover:bg-[#30363d] disabled:opacity-40 cursor-pointer"
+              className="p-0.5 rounded bg-[var(--bg-surface-2)] hover:bg-[var(--bg-hover)] disabled:opacity-40 cursor-pointer"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
-            <span className="font-mono text-slate-300">
+            <span className="font-mono text-[var(--text-secondary)]">
               {rowPage + 1}/{totalRowPages}
             </span>
             <button
               disabled={rowPage + 1 >= totalRowPages}
-              onClick={() => setRowPage((p) => Math.min(totalRowPages - 1, p + 1))}
-              className="p-0.5 rounded bg-[#21262d] hover:bg-[#30363d] disabled:opacity-40 cursor-pointer"
+              onClick={() =>
+                setRowPage((p) => Math.min(totalRowPages - 1, p + 1))
+              }
+              className="p-0.5 rounded bg-[var(--bg-surface-2)] hover:bg-[var(--bg-hover)] disabled:opacity-40 cursor-pointer"
             >
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
@@ -433,21 +460,23 @@ function TensorSliceGrid({
           {/* Col pagination */}
           {totalColPages > 1 && (
             <div className="flex items-center gap-1">
-              <span className="text-slate-500">C:</span>
+              <span className="text-[var(--text-muted)]">C:</span>
               <button
                 disabled={colPage === 0}
                 onClick={() => setColPage((p) => Math.max(0, p - 1))}
-                className="p-0.5 rounded bg-[#21262d] hover:bg-[#30363d] disabled:opacity-40 cursor-pointer"
+                className="p-0.5 rounded bg-[var(--bg-surface-2)] hover:bg-[var(--bg-hover)] disabled:opacity-40 cursor-pointer"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>
-              <span className="font-mono text-slate-300">
+              <span className="font-mono text-[var(--text-secondary)]">
                 {colPage + 1}/{totalColPages}
               </span>
               <button
                 disabled={colPage + 1 >= totalColPages}
-                onClick={() => setColPage((p) => Math.min(totalColPages - 1, p + 1))}
-                className="p-0.5 rounded bg-[#21262d] hover:bg-[#30363d] disabled:opacity-40 cursor-pointer"
+                onClick={() =>
+                  setColPage((p) => Math.min(totalColPages - 1, p + 1))
+                }
+                className="p-0.5 rounded bg-[var(--bg-surface-2)] hover:bg-[var(--bg-hover)] disabled:opacity-40 cursor-pointer"
               >
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
@@ -457,24 +486,24 @@ function TensorSliceGrid({
       </div>
 
       {error && (
-        <div className="p-3 bg-rose-950/50 text-rose-300 text-xs border-b border-rose-800">
+        <div className="p-3 bg-rose-500/15 text-rose-700 dark:text-rose-300 text-xs border-b border-rose-500/40">
           {error}
         </div>
       )}
 
       {/* 2D Matrix Grid */}
-      <div className="flex-1 overflow-auto bg-[#0d1117]">
+      <div className="flex-1 overflow-auto bg-[var(--bg-app)]">
         {data && data.values.length > 0 && (
           <table className="border-collapse text-xs font-mono">
-            <thead className="sticky top-0 z-10 bg-[#161b22]">
+            <thead className="sticky top-0 z-10 bg-[var(--bg-surface)]">
               <tr>
-                <th className="px-2.5 py-1.5 border border-[#30363d] text-slate-500 text-right min-w-[60px]">
+                <th className="px-2.5 py-1.5 border border-[var(--border-main)] text-[var(--text-muted)] text-right min-w-[60px]">
                   r \ c
                 </th>
                 {data.values[0].map((_, ci) => (
                   <th
                     key={ci}
-                    className="px-2.5 py-1.5 border border-[#30363d] text-slate-400 text-right min-w-[84px]"
+                    className="px-2.5 py-1.5 border border-[var(--border-main)] text-[var(--text-muted)] text-right min-w-[84px]"
                   >
                     {data.col_offset + ci}
                   </th>
@@ -487,17 +516,17 @@ function TensorSliceGrid({
                   key={ri}
                   className={
                     ri % 2 === 0
-                      ? "bg-[#0d1117] hover:bg-sky-500/10"
-                      : "bg-[#11161d] hover:bg-sky-500/10"
+                      ? "bg-[var(--bg-app)] hover:bg-sky-500/10"
+                      : "bg-[var(--bg-row-alt)] hover:bg-sky-500/10"
                   }
                 >
-                  <td className="px-2.5 py-1 border border-[#21262d] text-slate-500 text-right bg-[#161b22]/60">
+                  <td className="px-2.5 py-1 border border-[var(--border-subtle)] text-[var(--text-muted)] text-right bg-[var(--bg-surface)]/80">
                     {data.row_offset + ri}
                   </td>
                   {row.map((val, ci) => (
                     <td
                       key={ci}
-                      className="px-2.5 py-1 border border-[#21262d] text-right text-slate-200 whitespace-nowrap"
+                      className="px-2.5 py-1 border border-[var(--border-subtle)] text-right text-[var(--text-primary)] whitespace-nowrap"
                     >
                       {formatNumberOrCell(val)}
                     </td>
@@ -515,7 +544,9 @@ function TensorSliceGrid({
 function formatCell(val: unknown): string {
   if (val === null || val === undefined) return "null";
   if (typeof val === "number") {
-    return Number.isInteger(val) ? String(val) : val.toFixed(5).replace(/\.?0+$/, "");
+    return Number.isInteger(val)
+      ? String(val)
+      : val.toFixed(5).replace(/\.?0+$/, "");
   }
   if (typeof val === "object") return JSON.stringify(val);
   return String(val);

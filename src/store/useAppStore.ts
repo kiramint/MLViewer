@@ -4,6 +4,8 @@ import type { Lang } from "../lib/i18n";
 import type { DataNode, OpenDatasetResponse } from "../lib/types";
 
 export type ViewTab = "table" | "image" | "charts" | "meta";
+export type ThemeMode = "system" | "light" | "dark";
+export type ResolvedTheme = "light" | "dark";
 
 export interface DatasetTab {
   dataset: OpenDatasetResponse;
@@ -17,10 +19,16 @@ interface AppState {
   activeHandle: string | null;
   activeView: ViewTab;
   lang: Lang;
+  themeMode: ThemeMode;
+  resolvedTheme: ResolvedTheme;
+  sidebarWidth: number;
   loadingFile: boolean;
   error: string | null;
 
   setLang: (lang: Lang) => void;
+  setThemeMode: (mode: ThemeMode) => void;
+  syncSystemTheme: (isDark: boolean) => void;
+  setSidebarWidth: (width: number) => void;
   setActiveView: (view: ViewTab) => void;
   setActiveHandle: (handle: string) => void;
   selectNode: (nodePath: string) => void;
@@ -29,6 +37,36 @@ interface AppState {
   openPath: (path: string) => Promise<void>;
   closeTab: (handle: string) => Promise<void>;
   clearError: () => void;
+}
+
+function loadSavedThemeMode(): ThemeMode {
+  try {
+    const v = localStorage.getItem("mlviewer-theme");
+    if (v === "light" || v === "dark" || v === "system") return v;
+  } catch {
+    // ignore
+  }
+  return "system";
+}
+
+function loadSavedSidebarWidth(): number {
+  try {
+    const v = Number(localStorage.getItem("mlviewer-sidebar-width"));
+    if (Number.isFinite(v) && v >= 200 && v <= 680) return v;
+  } catch {
+    // ignore
+  }
+  return 288;
+}
+
+function getSystemIsDark(): boolean {
+  if (typeof window === "undefined") return true;
+  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? true;
+}
+
+export function applyThemeToDom(resolved: ResolvedTheme) {
+  if (typeof document === "undefined") return;
+  document.documentElement.classList.toggle("dark", resolved === "dark");
 }
 
 function initSelectedColumns(
@@ -67,15 +105,62 @@ export function findNodeByPath(node: DataNode, path: string): DataNode | null {
   return null;
 }
 
-export const useAppStore = create<AppState>((set, get) => ({
+const initialThemeMode = loadSavedThemeMode();
+const initialResolved: ResolvedTheme =
+  initialThemeMode === "system"
+    ? getSystemIsDark()
+      ? "dark"
+      : "light"
+    : initialThemeMode;
+applyThemeToDom(initialResolved);
+
+export const useAppStore = create<AppState>((set) => ({
   tabs: [],
   activeHandle: null,
   activeView: "table",
   lang: "zh",
+  themeMode: initialThemeMode,
+  resolvedTheme: initialResolved,
+  sidebarWidth: loadSavedSidebarWidth(),
   loadingFile: false,
   error: null,
 
   setLang: (lang) => set({ lang }),
+
+  setThemeMode: (themeMode) => {
+    try {
+      localStorage.setItem("mlviewer-theme", themeMode);
+    } catch {
+      // ignore
+    }
+    const resolvedTheme: ResolvedTheme =
+      themeMode === "system"
+        ? getSystemIsDark()
+          ? "dark"
+          : "light"
+        : themeMode;
+    applyThemeToDom(resolvedTheme);
+    set({ themeMode, resolvedTheme });
+  },
+
+  syncSystemTheme: (isDark) =>
+    set((state) => {
+      if (state.themeMode !== "system") return state;
+      const resolvedTheme: ResolvedTheme = isDark ? "dark" : "light";
+      applyThemeToDom(resolvedTheme);
+      return { resolvedTheme };
+    }),
+
+  setSidebarWidth: (width) => {
+    const clamped = Math.max(200, Math.min(680, Math.round(width)));
+    try {
+      localStorage.setItem("mlviewer-sidebar-width", String(clamped));
+    } catch {
+      // ignore
+    }
+    set({ sidebarWidth: clamped });
+  },
+
   setActiveView: (activeView) => set({ activeView }),
   setActiveHandle: (activeHandle) => set({ activeHandle }),
   clearError: () => set({ error: null }),

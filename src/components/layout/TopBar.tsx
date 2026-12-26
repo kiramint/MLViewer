@@ -6,27 +6,36 @@ import {
   Globe,
   X,
   Loader2,
+  Sun,
+  Moon,
+  Monitor,
 } from "lucide-react";
 import { t } from "../../lib/i18n";
-import { useAppStore } from "../../store/useAppStore";
+import { useAppStore, type ThemeMode } from "../../store/useAppStore";
 
 const FORMAT_COLORS: Record<string, string> = {
-  parquet: "bg-sky-500/20 text-sky-300 border-sky-500/30",
-  arrow: "bg-indigo-500/20 text-indigo-300 border-indigo-500/30",
-  csv: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
-  hdf5: "bg-amber-500/20 text-amber-300 border-amber-500/30",
-  zarr: "bg-purple-500/20 text-purple-300 border-purple-500/30",
-  npz: "bg-rose-500/20 text-rose-300 border-rose-500/30",
-  npy: "bg-pink-500/20 text-pink-300 border-pink-500/30",
+  parquet:
+    "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30",
+  arrow:
+    "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30",
+  csv: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+  hdf5: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30",
+  zarr: "bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30",
+  npz: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30",
+  npy: "bg-pink-500/15 text-pink-700 dark:text-pink-300 border-pink-500/30",
 };
+
+const THEME_ORDER: ThemeMode[] = ["system", "light", "dark"];
 
 export function TopBar() {
   const {
     tabs,
     activeHandle,
     lang,
+    themeMode,
     loadingFile,
     setLang,
+    setThemeMode,
     setActiveHandle,
     openPath,
     closeTab,
@@ -74,14 +83,35 @@ export function TopBar() {
     }
   };
 
+  const cycleTheme = () => {
+    const idx = THEME_ORDER.indexOf(themeMode);
+    setThemeMode(THEME_ORDER[(idx + 1) % THEME_ORDER.length]);
+  };
+
+  const themeLabel =
+    themeMode === "system"
+      ? t(lang, "themeSystem")
+      : themeMode === "light"
+      ? t(lang, "themeLight")
+      : t(lang, "themeDark");
+
+  const themeIcon =
+    themeMode === "system" ? (
+      <Monitor className="w-3.5 h-3.5 text-sky-500" />
+    ) : themeMode === "light" ? (
+      <Sun className="w-3.5 h-3.5 text-amber-500" />
+    ) : (
+      <Moon className="w-3.5 h-3.5 text-indigo-400" />
+    );
+
   return (
-    <header className="h-12 bg-[#161b22] border-b border-[#30363d] flex items-center px-3 gap-2 select-none shrink-0">
+    <header className="h-12 bg-[var(--bg-surface)] border-b border-[var(--border-main)] flex items-center px-3 gap-2 select-none shrink-0">
       {/* Brand */}
-      <div className="flex items-center gap-2 pr-3 border-r border-[#30363d]">
+      <div className="flex items-center gap-2 pr-3 border-r border-[var(--border-main)]">
         <div className="w-7 h-7 rounded-md bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-sm">
           <Database className="w-4 h-4 text-white" />
         </div>
-        <span className="font-semibold text-sm tracking-tight text-slate-100">
+        <span className="font-semibold text-sm tracking-tight text-[var(--text-primary)]">
           MLViewer
         </span>
       </div>
@@ -104,9 +134,9 @@ export function TopBar() {
         <button
           onClick={handleOpenZarr}
           disabled={loadingFile}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#21262d] hover:bg-[#30363d] border border-[#30363d] text-slate-200 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[var(--bg-surface-2)] hover:bg-[var(--bg-hover)] border border-[var(--border-main)] text-[var(--text-primary)] text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
         >
-          <FolderOpen className="w-3.5 h-3.5 text-purple-400" />
+          <FolderOpen className="w-3.5 h-3.5 text-purple-500 dark:text-purple-400" />
           {t(lang, "openZarr")}
         </button>
       </div>
@@ -117,15 +147,15 @@ export function TopBar() {
           const isActive = tab.dataset.handle === activeHandle;
           const badgeCls =
             FORMAT_COLORS[tab.dataset.format] ||
-            "bg-slate-700 text-slate-200 border-slate-600";
+            "bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-500/30";
           return (
             <div
               key={tab.dataset.handle}
               onClick={() => setActiveHandle(tab.dataset.handle)}
               className={`group flex items-center gap-2 px-2.5 py-1 rounded-md text-xs cursor-pointer transition-colors shrink-0 max-w-[240px] border ${
                 isActive
-                  ? "bg-[#0d1117] border-sky-500/60 text-slate-100"
-                  : "bg-transparent border-transparent hover:bg-[#21262d] text-slate-400"
+                  ? "bg-[var(--bg-app)] border-sky-500/60 text-[var(--text-primary)]"
+                  : "bg-transparent border-transparent hover:bg-[var(--bg-surface-2)] text-[var(--text-muted)]"
               }`}
               title={tab.dataset.file_path}
             >
@@ -142,7 +172,7 @@ export function TopBar() {
                   e.stopPropagation();
                   closeTab(tab.dataset.handle);
                 }}
-                className="p-0.5 rounded hover:bg-[#30363d] text-slate-500 hover:text-slate-200 cursor-pointer"
+                className="p-0.5 rounded hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                 title={t(lang, "close")}
               >
                 <X className="w-3 h-3" />
@@ -152,13 +182,23 @@ export function TopBar() {
         })}
       </div>
 
+      {/* Theme toggle (Auto / Light / Dark) */}
+      <button
+        onClick={cycleTheme}
+        className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-[var(--bg-surface-2)] hover:bg-[var(--bg-hover)] border border-[var(--border-main)] text-xs text-[var(--text-secondary)] cursor-pointer shrink-0 transition-colors"
+        title={`${themeLabel} (Click to switch / 点击切换)`}
+      >
+        {themeIcon}
+        <span>{themeLabel}</span>
+      </button>
+
       {/* Language toggle */}
       <button
         onClick={() => setLang(lang === "zh" ? "en" : "zh")}
-        className="flex items-center gap-1 px-2 py-1 rounded-md bg-[#21262d] hover:bg-[#30363d] border border-[#30363d] text-xs text-slate-300 cursor-pointer shrink-0"
+        className="flex items-center gap-1 px-2 py-1 rounded-md bg-[var(--bg-surface-2)] hover:bg-[var(--bg-hover)] border border-[var(--border-main)] text-xs text-[var(--text-secondary)] cursor-pointer shrink-0 transition-colors"
         title="Switch Language / 切换语言"
       >
-        <Globe className="w-3.5 h-3.5 text-slate-400" />
+        <Globe className="w-3.5 h-3.5 text-[var(--text-muted)]" />
         <span>{lang === "zh" ? "中文" : "EN"}</span>
       </button>
     </header>

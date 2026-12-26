@@ -32,9 +32,19 @@ export default function App() {
     lang,
     error,
     setActiveView,
+    syncSystemTheme,
     openPath,
     clearError,
   } = useAppStore();
+
+  // Auto-sync with OS light/dark preference when themeMode === "system"
+  useEffect(() => {
+    const mq = window.matchMedia?.("(prefers-color-scheme: dark)");
+    if (!mq) return;
+    const onChange = (e: MediaQueryListEvent) => syncSystemTheme(e.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, [syncSystemTheme]);
 
   // Native Tauri drag-and-drop file/folder opening
   useEffect(() => {
@@ -68,10 +78,26 @@ export default function App() {
       : undefined;
 
   const viewTabs: { id: ViewTab; label: string; icon: React.ReactNode }[] = [
-    { id: "table", label: t(lang, "tabTable"), icon: <Table2 className="w-3.5 h-3.5" /> },
-    { id: "image", label: t(lang, "tabImage"), icon: <FileImage className="w-3.5 h-3.5" /> },
-    { id: "charts", label: t(lang, "tabCharts"), icon: <BarChart3 className="w-3.5 h-3.5" /> },
-    { id: "meta", label: t(lang, "tabMeta"), icon: <Info className="w-3.5 h-3.5" /> },
+    {
+      id: "table",
+      label: t(lang, "tabTable"),
+      icon: <Table2 className="w-3.5 h-3.5" />,
+    },
+    {
+      id: "image",
+      label: t(lang, "tabImage"),
+      icon: <FileImage className="w-3.5 h-3.5" />,
+    },
+    {
+      id: "charts",
+      label: t(lang, "tabCharts"),
+      icon: <BarChart3 className="w-3.5 h-3.5" />,
+    },
+    {
+      id: "meta",
+      label: t(lang, "tabMeta"),
+      icon: <Info className="w-3.5 h-3.5" />,
+    },
   ];
 
   const handleQuickOpenFile = async () => {
@@ -117,16 +143,16 @@ export default function App() {
   };
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-[#0d1117] text-[#e6edf3] overflow-hidden">
+    <div className="h-screen w-screen flex flex-col bg-[var(--bg-app)] text-[var(--text-primary)] overflow-hidden">
       <TopBar />
 
       {/* Global Error Toast */}
       {error && (
-        <div className="bg-rose-950/90 border-b border-rose-700 px-4 py-2 text-xs text-rose-200 flex items-center justify-between shrink-0">
+        <div className="bg-rose-500/15 border-b border-rose-500/40 px-4 py-2 text-xs text-rose-700 dark:text-rose-200 flex items-center justify-between shrink-0">
           <span className="font-mono break-all">{error}</span>
           <button
             onClick={clearError}
-            className="p-1 hover:bg-rose-900 rounded cursor-pointer"
+            className="p-1 hover:bg-rose-500/20 rounded cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -137,12 +163,12 @@ export default function App() {
         /* Welcome Empty State */
         <main className="flex-1 flex flex-col items-center justify-center p-8 text-center">
           <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-sky-500/20 to-indigo-600/20 border border-sky-500/30 flex items-center justify-center mb-5">
-            <Database className="w-8 h-8 text-sky-400" />
+            <Database className="w-8 h-8 text-sky-500 dark:text-sky-400" />
           </div>
-          <h1 className="text-xl font-semibold text-slate-100 mb-2">
+          <h1 className="text-xl font-semibold text-[var(--text-primary)] mb-2">
             {t(lang, "welcomeTitle")}
           </h1>
-          <p className="text-sm text-slate-400 max-w-lg mb-6">
+          <p className="text-sm text-[var(--text-muted)] max-w-lg mb-6">
             {t(lang, "welcomeSubtitle")}
           </p>
 
@@ -156,24 +182,29 @@ export default function App() {
             </button>
             <button
               onClick={handleQuickOpenZarr}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#21262d] hover:bg-[#30363d] border border-[#30363d] text-slate-200 text-sm font-medium transition-colors cursor-pointer"
+              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--bg-surface-2)] hover:bg-[var(--bg-hover)] border border-[var(--border-main)] text-[var(--text-primary)] text-sm font-medium transition-colors cursor-pointer"
             >
-              <FolderOpen className="w-4 h-4 text-purple-400" />
+              <FolderOpen className="w-4 h-4 text-purple-500 dark:text-purple-400" />
               {t(lang, "openZarr")}
             </button>
           </div>
 
           <div className="flex flex-wrap justify-center gap-2 max-w-xl">
-            {["Parquet", "HDF5", "NPZ / NPY", "Arrow IPC", "Zarr v2/v3", "CSV / TSV"].map(
-              (fmt) => (
-                <span
-                  key={fmt}
-                  className="px-2.5 py-1 rounded-full bg-[#161b22] border border-[#30363d] text-xs font-mono text-slate-400"
-                >
-                  {fmt}
-                </span>
-              )
-            )}
+            {[
+              "Parquet",
+              "HDF5",
+              "NPZ / NPY",
+              "Arrow IPC",
+              "Zarr v2/v3",
+              "CSV / TSV",
+            ].map((fmt) => (
+              <span
+                key={fmt}
+                className="px-2.5 py-1 rounded-full bg-[var(--bg-surface)] border border-[var(--border-main)] text-xs font-mono text-[var(--text-muted)]"
+              >
+                {fmt}
+              </span>
+            ))}
           </div>
         </main>
       ) : (
@@ -187,15 +218,15 @@ export default function App() {
 
           <main className="flex-1 flex flex-col overflow-hidden min-w-0">
             {/* View Mode Tabs */}
-            <div className="h-10 px-3 bg-[#161b22] border-b border-[#30363d] flex items-center gap-1 shrink-0">
+            <div className="h-10 px-3 bg-[var(--bg-surface)] border-b border-[var(--border-main)] flex items-center gap-1 shrink-0">
               {viewTabs.map((vt) => (
                 <button
                   key={vt.id}
                   onClick={() => setActiveView(vt.id)}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                     activeView === vt.id
-                      ? "bg-[#21262d] text-sky-300 border border-[#30363d]"
-                      : "text-slate-400 hover:text-slate-200 hover:bg-[#21262d]/50 border border-transparent"
+                      ? "bg-[var(--bg-surface-2)] text-sky-600 dark:text-sky-300 border border-[var(--border-main)]"
+                      : "text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]/50 border border-transparent"
                   }`}
                 >
                   {vt.icon}
@@ -204,7 +235,7 @@ export default function App() {
               ))}
 
               {selectedNode && (
-                <div className="ml-auto text-xs font-mono text-slate-500 truncate max-w-[300px]">
+                <div className="ml-auto text-xs font-mono text-[var(--text-muted)] truncate max-w-[300px]">
                   {selectedNode.path}
                 </div>
               )}
@@ -243,7 +274,7 @@ export default function App() {
                 )}
               </>
             ) : (
-              <div className="flex-1 flex items-center justify-center text-slate-500 text-sm">
+              <div className="flex-1 flex items-center justify-center text-[var(--text-muted)] text-sm">
                 {t(lang, "noData")}
               </div>
             )}

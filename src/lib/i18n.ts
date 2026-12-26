@@ -60,6 +60,12 @@ const dict = {
     invertSelection: "反选",
     clearAll: "清空",
     noFieldsSelected: "未选中任何字段，请在左侧「数据结构」中勾选要显示的字段",
+    themeSystem: "跟随系统",
+    themeLight: "明亮模式",
+    themeDark: "暗色模式",
+    selectYFields: "选择 Y 轴字段",
+    selectedCount: "已选",
+    searchColumn: "搜索字段...",
   },
   en: {
     openFile: "Open File",
@@ -120,6 +126,12 @@ const dict = {
     invertSelection: "Invert",
     clearAll: "Clear",
     noFieldsSelected: "No fields selected. Check fields in the Dataset Explorer on the left.",
+    themeSystem: "Auto",
+    themeLight: "Light",
+    themeDark: "Dark",
+    selectYFields: "Select Y columns",
+    selectedCount: "selected",
+    searchColumn: "Search column...",
   },
 } as const;
 

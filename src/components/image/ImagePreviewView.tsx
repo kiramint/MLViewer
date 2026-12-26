@@ -52,7 +52,8 @@ export function ImagePreviewView({ handle, node, selectedColumns }: Props) {
   const [error, setError] = useState<string | null>(null);
 
   const [inspectedIdx, setInspectedIdx] = useState<number | null>(null);
-  const [inspectedFrame, setInspectedFrame] = useState<DecodedImageFrame | null>(null);
+  const [inspectedFrame, setInspectedFrame] =
+    useState<DecodedImageFrame | null>(null);
 
   // Inspect node metadata when node changes
   useEffect(() => {
@@ -236,16 +237,16 @@ export function ImagePreviewView({ handle, node, selectedColumns }: Props) {
       : [];
 
   return (
-    <div className="flex-1 flex flex-col overflow-hidden bg-[#0d1117]">
+    <div className="flex-1 flex flex-col overflow-hidden bg-[var(--bg-app)]">
       {/* Controls Bar */}
-      <div className="px-3 py-2 bg-[#161b22] border-b border-[#30363d] flex flex-wrap items-center gap-2.5 text-xs shrink-0">
+      <div className="px-3 py-2 bg-[var(--bg-surface)] border-b border-[var(--border-main)] flex flex-wrap items-center gap-2.5 text-xs shrink-0">
         {/* Extract Mode */}
-        <label className="flex items-center gap-1.5 text-slate-400">
+        <label className="flex items-center gap-1.5 text-[var(--text-muted)]">
           {t(lang, "imageMode")}:
           <select
             value={mode}
             onChange={(e) => setMode(e.target.value as ImageSliceMode)}
-            className="bg-[#0d1117] border border-[#30363d] rounded px-2 py-1 text-slate-200"
+            className="bg-[var(--bg-app)] border border-[var(--border-main)] rounded px-2 py-1 text-[var(--text-primary)]"
           >
             {node.kind.type === "tensor" && (
               <>
@@ -265,12 +266,12 @@ export function ImagePreviewView({ handle, node, selectedColumns }: Props) {
 
         {/* Column selector for tabular data */}
         {node.kind.type === "table" && (
-          <label className="flex items-center gap-1.5 text-slate-400">
+          <label className="flex items-center gap-1.5 text-[var(--text-muted)]">
             {t(lang, "column")}:
             <select
               value={column ?? ""}
               onChange={(e) => setColumn(e.target.value || null)}
-              className="bg-[#0d1117] border border-[#30363d] rounded px-2 py-1 text-slate-200"
+              className="bg-[var(--bg-app)] border border-[var(--border-main)] rounded px-2 py-1 text-[var(--text-primary)] max-w-[240px]"
             >
               <option value="">--</option>
               {tableColumns.map((c) => (
@@ -285,7 +286,7 @@ export function ImagePreviewView({ handle, node, selectedColumns }: Props) {
         {/* Reshape controls (for numeric arrays) */}
         {mode !== "binary_column" && (
           <>
-            <label className="flex items-center gap-1 text-slate-400">
+            <label className="flex items-center gap-1 text-[var(--text-muted)]">
               {t(lang, "width")}:
               <input
                 type="number"
@@ -293,10 +294,10 @@ export function ImagePreviewView({ handle, node, selectedColumns }: Props) {
                 placeholder="auto"
                 value={width}
                 onChange={(e) => setWidth(e.target.value)}
-                className="w-16 bg-[#0d1117] border border-[#30363d] rounded px-1.5 py-1 text-slate-200 font-mono"
+                className="w-16 bg-[var(--bg-app)] border border-[var(--border-main)] rounded px-1.5 py-1 text-[var(--text-primary)] font-mono"
               />
             </label>
-            <label className="flex items-center gap-1 text-slate-400">
+            <label className="flex items-center gap-1 text-[var(--text-muted)]">
               {t(lang, "height")}:
               <input
                 type="number"
@@ -304,44 +305,44 @@ export function ImagePreviewView({ handle, node, selectedColumns }: Props) {
                 placeholder="auto"
                 value={height}
                 onChange={(e) => setHeight(e.target.value)}
-                className="w-16 bg-[#0d1117] border border-[#30363d] rounded px-1.5 py-1 text-slate-200 font-mono"
+                className="w-16 bg-[var(--bg-app)] border border-[var(--border-main)] rounded px-1.5 py-1 text-[var(--text-primary)] font-mono"
               />
             </label>
-            <label className="flex items-center gap-1 text-slate-400">
+            <label className="flex items-center gap-1 text-[var(--text-muted)]">
               {t(lang, "channels")}:
               <select
                 value={channels}
                 onChange={(e) => setChannels(Number(e.target.value))}
-                className="bg-[#0d1117] border border-[#30363d] rounded px-1.5 py-1 text-slate-200 font-mono"
+                className="bg-[var(--bg-app)] border border-[var(--border-main)] rounded px-1.5 py-1 text-[var(--text-primary)] font-mono"
               >
                 <option value={1}>1 (Gray)</option>
                 <option value={3}>3 (RGB)</option>
                 <option value={4}>4 (RGBA)</option>
               </select>
             </label>
-            <label className="flex items-center gap-1 text-slate-400">
+            <label className="flex items-center gap-1 text-[var(--text-muted)]">
               {t(lang, "layout")}:
               <select
                 value={layout}
                 onChange={(e) => setLayout(e.target.value as ChannelLayout)}
-                className="bg-[#0d1117] border border-[#30363d] rounded px-1.5 py-1 text-slate-200 font-mono"
+                className="bg-[var(--bg-app)] border border-[var(--border-main)] rounded px-1.5 py-1 text-[var(--text-primary)] font-mono"
               >
                 <option value="hwc">HWC</option>
                 <option value="chw">CHW</option>
               </select>
             </label>
-            <label className="flex items-center gap-1 text-slate-400">
+            <label className="flex items-center gap-1 text-[var(--text-muted)]">
               {t(lang, "order")}:
               <select
                 value={order}
                 onChange={(e) => setOrder(e.target.value as MemoryOrder)}
-                className="bg-[#0d1117] border border-[#30363d] rounded px-1.5 py-1 text-slate-200 font-mono"
+                className="bg-[var(--bg-app)] border border-[var(--border-main)] rounded px-1.5 py-1 text-[var(--text-primary)] font-mono"
               >
                 <option value="c">C</option>
                 <option value="f">F</option>
               </select>
             </label>
-            <label className="flex items-center gap-1 text-slate-300 cursor-pointer">
+            <label className="flex items-center gap-1 text-[var(--text-secondary)] cursor-pointer">
               <input
                 type="checkbox"
                 checked={transpose}
@@ -350,12 +351,12 @@ export function ImagePreviewView({ handle, node, selectedColumns }: Props) {
               />
               {t(lang, "transpose")}
             </label>
-            <label className="flex items-center gap-1 text-slate-400">
+            <label className="flex items-center gap-1 text-[var(--text-muted)]">
               {t(lang, "normalize")}:
               <select
                 value={normalize}
                 onChange={(e) => setNormalize(e.target.value as NormalizeMode)}
-                className="bg-[#0d1117] border border-[#30363d] rounded px-1.5 py-1 text-slate-200"
+                className="bg-[var(--bg-app)] border border-[var(--border-main)] rounded px-1.5 py-1 text-[var(--text-primary)]"
               >
                 <option value="auto_min_max">Auto Min-Max</option>
                 <option value="raw255">Raw 0–255</option>
@@ -364,12 +365,12 @@ export function ImagePreviewView({ handle, node, selectedColumns }: Props) {
               </select>
             </label>
             {channels === 1 && (
-              <label className="flex items-center gap-1 text-slate-400">
+              <label className="flex items-center gap-1 text-[var(--text-muted)]">
                 {t(lang, "colormap")}:
                 <select
                   value={colormap}
                   onChange={(e) => setColormap(e.target.value as Colormap)}
-                  className="bg-[#0d1117] border border-[#30363d] rounded px-1.5 py-1 text-slate-200"
+                  className="bg-[var(--bg-app)] border border-[var(--border-main)] rounded px-1.5 py-1 text-[var(--text-primary)]"
                 >
                   <option value="gray">Gray</option>
                   <option value="viridis">Viridis</option>
@@ -385,24 +386,26 @@ export function ImagePreviewView({ handle, node, selectedColumns }: Props) {
 
         {/* Pagination */}
         <div className="ml-auto flex items-center gap-2">
-          {loading && <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-400" />}
-          <span className="text-slate-400 font-mono">
+          {loading && (
+            <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-500" />
+          )}
+          <span className="text-[var(--text-muted)] font-mono">
             {totalImages.toLocaleString()} imgs
           </span>
           <button
             disabled={page === 0}
             onClick={() => setPage((p) => Math.max(0, p - 1))}
-            className="p-1 rounded bg-[#21262d] hover:bg-[#30363d] disabled:opacity-40 cursor-pointer"
+            className="p-1 rounded bg-[var(--bg-surface-2)] hover:bg-[var(--bg-hover)] disabled:opacity-40 cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <span className="font-mono text-slate-300">
+          <span className="font-mono text-[var(--text-secondary)]">
             {page + 1} / {totalPages}
           </span>
           <button
             disabled={page + 1 >= totalPages}
             onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-            className="p-1 rounded bg-[#21262d] hover:bg-[#30363d] disabled:opacity-40 cursor-pointer"
+            className="p-1 rounded bg-[var(--bg-surface-2)] hover:bg-[var(--bg-hover)] disabled:opacity-40 cursor-pointer"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -410,7 +413,7 @@ export function ImagePreviewView({ handle, node, selectedColumns }: Props) {
       </div>
 
       {error && (
-        <div className="p-3 bg-rose-950/50 text-rose-300 text-xs border-b border-rose-800">
+        <div className="p-3 bg-rose-500/15 text-rose-700 dark:text-rose-300 text-xs border-b border-rose-500/40">
           {error}
         </div>
       )}
@@ -419,10 +422,10 @@ export function ImagePreviewView({ handle, node, selectedColumns }: Props) {
       <div className="flex-1 flex overflow-hidden">
         <div className="flex-1 overflow-y-auto p-4">
           {totalImages === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center text-slate-500 text-sm gap-2">
+            <div className="h-full flex flex-col items-center justify-center text-[var(--text-muted)] text-sm gap-2">
               <p>当前节点没有可预览的图像数据</p>
               {meta?.shape && (
-                <p className="text-xs font-mono text-slate-600">
+                <p className="text-xs font-mono opacity-70">
                   Shape: [{meta.shape.join(", ")}]
                 </p>
               )}
@@ -438,20 +441,22 @@ export function ImagePreviewView({ handle, node, selectedColumns }: Props) {
                     <div
                       key={idx}
                       onClick={() => setInspectedIdx(idx)}
-                      className={`group rounded-lg bg-[#161b22] border overflow-hidden cursor-pointer transition-all ${
+                      className={`group rounded-lg bg-[var(--bg-surface)] border overflow-hidden cursor-pointer transition-all ${
                         selected
                           ? "border-sky-500 ring-1 ring-sky-500/50"
-                          : "border-[#30363d] hover:border-slate-500"
+                          : "border-[var(--border-main)] hover:border-sky-500/60"
                       }`}
                     >
-                      <div className="aspect-square bg-[#0a0d12] flex items-center justify-center p-2 relative">
+                      <div className="aspect-square bg-[var(--bg-canvas)] flex items-center justify-center p-2 relative">
                         <FrameCanvas frame={frame} />
                         <div className="absolute top-1.5 right-1.5 opacity-0 group-hover:opacity-100 transition-opacity bg-black/70 p-1 rounded">
                           <Maximize2 className="w-3 h-3 text-slate-200" />
                         </div>
                       </div>
-                      <div className="px-2 py-1.5 flex items-center justify-between text-[11px] font-mono text-slate-400 border-t border-[#21262d]">
-                        <span className="text-slate-200">#{idx}</span>
+                      <div className="px-2 py-1.5 flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)] border-t border-[var(--border-subtle)]">
+                        <span className="text-[var(--text-primary)]">
+                          #{idx}
+                        </span>
                         <span>
                           {frame.width}×{frame.height}
                         </span>
@@ -596,12 +601,14 @@ function ImageInspectorPane({
   };
 
   return (
-    <div className="w-[460px] bg-[#161b22] border-l border-[#30363d] flex flex-col shrink-0">
+    <div className="w-[460px] bg-[var(--bg-surface)] border-l border-[var(--border-main)] flex flex-col shrink-0">
       {/* Header */}
-      <div className="px-3 py-2 border-b border-[#30363d] flex items-center justify-between text-xs">
+      <div className="px-3 py-2 border-b border-[var(--border-main)] flex items-center justify-between text-xs">
         <div className="flex items-center gap-2 font-mono">
-          <span className="text-sky-300 font-semibold">Image #{index}</span>
-          <span className="text-slate-400">
+          <span className="text-sky-600 dark:text-sky-300 font-semibold">
+            Image #{index}
+          </span>
+          <span className="text-[var(--text-muted)]">
             {frame.width}×{frame.height}×{frame.channels}
           </span>
         </div>
@@ -609,41 +616,41 @@ function ImageInspectorPane({
           <button
             disabled={index <= 0}
             onClick={() => onNavigate(index - 1)}
-            className="p-1 rounded bg-[#21262d] hover:bg-[#30363d] disabled:opacity-40 cursor-pointer"
+            className="p-1 rounded bg-[var(--bg-surface-2)] hover:bg-[var(--bg-hover)] disabled:opacity-40 cursor-pointer"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
           </button>
           <button
             disabled={index + 1 >= total}
             onClick={() => onNavigate(index + 1)}
-            className="p-1 rounded bg-[#21262d] hover:bg-[#30363d] disabled:opacity-40 cursor-pointer"
+            className="p-1 rounded bg-[var(--bg-surface-2)] hover:bg-[var(--bg-hover)] disabled:opacity-40 cursor-pointer"
           >
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={() => setZoom((z) => Math.min(32, z * 1.4))}
-            className="p-1 rounded bg-[#21262d] hover:bg-[#30363d] cursor-pointer"
+            className="p-1 rounded bg-[var(--bg-surface-2)] hover:bg-[var(--bg-hover)] cursor-pointer"
             title="Zoom In"
           >
             <ZoomIn className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={() => setZoom((z) => Math.max(0.25, z / 1.4))}
-            className="p-1 rounded bg-[#21262d] hover:bg-[#30363d] cursor-pointer"
+            className="p-1 rounded bg-[var(--bg-surface-2)] hover:bg-[var(--bg-hover)] cursor-pointer"
             title="Zoom Out"
           >
             <ZoomOut className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={resetView}
-            className="p-1 rounded bg-[#21262d] hover:bg-[#30363d] cursor-pointer"
+            className="p-1 rounded bg-[var(--bg-surface-2)] hover:bg-[var(--bg-hover)] cursor-pointer"
             title={t(lang, "resetZoom")}
           >
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={onClose}
-            className="p-1 rounded hover:bg-[#30363d] text-slate-400 hover:text-slate-100 cursor-pointer ml-1"
+            className="p-1 rounded hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer ml-1"
           >
             <X className="w-4 h-4" />
           </button>
@@ -669,39 +676,42 @@ function ImageInspectorPane({
           setHoverInfo(null);
         }}
         onMouseMove={handleMouseMove}
-        className="flex-1 bg-[#0a0d12] overflow-hidden flex items-center justify-center relative cursor-grab active:cursor-grabbing select-none"
+        className="flex-1 bg-[var(--bg-canvas)] overflow-hidden flex items-center justify-center relative cursor-grab active:cursor-grabbing select-none"
       >
         <canvas
           ref={canvasRef}
           style={{
             transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
-            imageRendering: zoom >= 2 || frame.width <= 128 ? "pixelated" : "auto",
+            imageRendering:
+              zoom >= 2 || frame.width <= 128 ? "pixelated" : "auto",
             maxWidth: "88%",
             maxHeight: "88%",
           }}
-          className="shadow-xl border border-[#30363d]"
+          className="shadow-xl border border-[var(--border-main)]"
         />
-        <div className="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-black/70 text-[11px] font-mono text-slate-300">
+        <div className="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-black/70 text-[11px] font-mono text-slate-200">
           {(zoom * 100).toFixed(0)}%
         </div>
       </div>
 
       {/* Pixel Value HUD */}
-      <div className="px-3 py-2.5 border-t border-[#30363d] bg-[#0d1117] text-xs font-mono space-y-1">
-        <div className="flex justify-between text-slate-400">
+      <div className="px-3 py-2.5 border-t border-[var(--border-main)] bg-[var(--bg-app)] text-xs font-mono space-y-1">
+        <div className="flex justify-between text-[var(--text-muted)]">
           <span>
             Range: [{frame.rawMin.toFixed(4)}, {frame.rawMax.toFixed(4)}]
           </span>
         </div>
-        <div className="text-sky-300 min-h-[18px]">
+        <div className="text-sky-600 dark:text-sky-300 min-h-[18px]">
           {hoverInfo ? (
             <>
               ({hoverInfo.x}, {hoverInfo.y}) = [
-              {hoverInfo.values.map((v) => (Number.isInteger(v) ? v : v.toFixed(4))).join(", ")}
+              {hoverInfo.values
+                .map((v) => (Number.isInteger(v) ? v : v.toFixed(4)))
+                .join(", ")}
               ]
             </>
           ) : (
-            <span className="text-slate-500 font-sans text-[11px]">
+            <span className="text-[var(--text-muted)] font-sans text-[11px]">
               {t(lang, "zoomHint")}
             </span>
           )}
